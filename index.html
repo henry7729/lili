@@ -6,9 +6,10 @@
 <title>栗栗與熄燈森林</title>
 <style>
 html,body{margin:0;height:100%;background:#14203a;overflow:hidden;overscroll-behavior:none;touch-action:none;color-scheme:dark;-webkit-user-select:none;user-select:none}
-canvas{display:block;position:fixed;inset:0;width:100%;height:100%;outline:none;touch-action:none}
-#load{position:fixed;inset:0;display:grid;place-content:center;justify-items:center;gap:14px;text-align:center;
-padding:12px max(20px,env(safe-area-inset-right)) max(30px,env(safe-area-inset-bottom)) max(20px,env(safe-area-inset-left));
+#stage{position:fixed;left:0;top:0;width:100%;height:100%;transform-origin:0 0;overflow:hidden}
+canvas{display:block;position:absolute;left:0;top:0;width:100%;height:100%;outline:none;touch-action:none}
+#load{position:absolute;inset:0;display:grid;place-content:center;justify-items:center;gap:14px;text-align:center;
+padding:12px max(20px,var(--sr,0px)) max(30px,var(--sb,0px)) max(20px,var(--sl,0px));
 background:radial-gradient(circle at 50% 42%,#24503f 0,#17323f 40%,#14203a 80%);color:#fff3d9;font:17px/1.5 "Huninn","PingFang TC","Noto Sans TC","Microsoft JhengHei",sans-serif}
 #moon{display:grid;place-items:center;width:188px;height:188px;border-radius:50%;background:#ffd873;box-shadow:0 0 60px 12px #e6a94a55}
 #load svg{width:136px;height:136px;animation:hop 1s ease-in-out infinite alternate}
@@ -16,32 +17,34 @@ background:radial-gradient(circle at 50% 42%,#24503f 0,#17323f 40%,#14203a 80%);
 #bar{width:min(280px,70vw);height:14px;border-radius:9px;background:#0d1530;overflow:hidden}
 #bar i{display:block;height:100%;width:0;background:#ffb03a}
 #say{margin:0;min-height:1.5em;max-width:26em;text-wrap:balance}
-@media(max-height:480px) and (orientation:landscape){
-#load{grid-template-columns:auto minmax(0,auto);column-gap:34px;row-gap:10px;justify-items:start;text-align:left}
-#moon{grid-row:1/4;width:min(168px,54vh);height:min(168px,54vh);align-self:center}
-#load svg{width:74%;height:74%}
-#load h1{margin:0;align-self:end;font-size:32px}
-#say{max-width:20em}}
+#load.bad{overflow:auto;touch-action:auto}
+#go{display:block;width:fit-content;margin:8px auto;padding:9px 40px;border:3px solid #232544;border-radius:18px;background:#ffb03a;color:#232544;font-size:23px;text-decoration:none;touch-action:manipulation}
+#url{display:block;font-size:20px;color:#ffe08a;-webkit-user-select:text;user-select:text;touch-action:auto}
+#say small{display:block;margin-top:4px;font-size:13px;opacity:.75}
+#stage.short #load{grid-template-columns:auto minmax(0,auto);column-gap:34px;row-gap:10px;justify-items:start;text-align:left}
+#stage.short #moon{grid-row:1/4;width:min(168px,54vh);height:min(168px,54vh);align-self:center}
+#stage.short #load svg{width:74%;height:74%}
+#stage.short #load h1{margin:0;align-self:end;font-size:32px}
+#stage.short #say{max-width:22em}
+#stage.short #go{margin:4px 0}
+#stage.short #load.bad{row-gap:4px;padding-top:8px;padding-bottom:12px}
+#stage.short #load.bad h1{font-size:25px}
+#stage.short #load.bad #moon{width:min(140px,50vh);height:min(140px,50vh)}
+#stage.short #load.bad #say{max-width:none}
 @keyframes hop{to{transform:translateY(-10px)}}
 @media(prefers-reduced-motion:reduce){#load svg{animation:none}}
-#probe{position:fixed;visibility:hidden;padding:0 env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
-#turn{position:fixed;inset:0;z-index:5;display:none;place-content:center;justify-items:center;gap:16px;text-align:center;padding:28px;background:#14203af2;color:#fff3d9;font:18px/1.7 "Huninn","PingFang TC","Noto Sans TC","Microsoft JhengHei",sans-serif}
-#turn h2{margin:0;font-size:32px;color:#ffd56b;font-weight:600}
-#turn p{margin:0;max-width:20em}
-#turn button{margin-top:10px;padding:12px 26px;border:3px solid #232544;border-radius:20px;background:#fff3d9;color:#232544;font:inherit}
-#turn svg{width:120px;height:120px;animation:tilt 2.2s ease-in-out infinite}
-@keyframes tilt{0%,20%{transform:rotate(0)}60%,85%{transform:rotate(-90deg)}100%{transform:rotate(0)}}
-@media(prefers-reduced-motion:reduce){#turn svg{animation:none;transform:rotate(-90deg)}}
-@media(orientation:portrait) and (pointer:coarse){#turn:not(.off){display:grid}}
+#probe{position:fixed;visibility:hidden;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+#broken{position:absolute;inset:0;z-index:5;display:none;place-content:center;justify-items:center;gap:14px;text-align:center;background:#14203af2;color:#fff3d9;font:20px/1.6 "Huninn","PingFang TC","Noto Sans TC","Microsoft JhengHei",sans-serif}
+#broken button{padding:11px 34px;border:3px solid #232544;border-radius:18px;background:#ffb03a;color:#232544;font:inherit;touch-action:manipulation}
 #codebox{position:fixed;top:0;left:0;right:0;z-index:4;display:none;justify-content:center;gap:8px;padding:8px max(16px,env(safe-area-inset-right)) 8px max(16px,env(safe-area-inset-left));background:#14203af2}
 #codebox.on{display:flex}
 #codebox input{flex:0 1 340px;min-width:0;height:44px;box-sizing:border-box;padding:0 12px;border:3px solid #232544;border-radius:14px;background:#fff3d9;color:#232544;font:18px ui-monospace,Menlo,monospace;-webkit-user-select:text;user-select:text;touch-action:auto}
 #codebox button{height:44px;padding:0 16px;border:3px solid #232544;border-radius:14px;background:#ffb03a;color:#232544;font:17px "Huninn","PingFang TC","Noto Sans TC","Microsoft JhengHei",sans-serif}
 #codebox button+button{background:#fff3d9}
 #more{display:none;padding:10px 24px;border:3px solid #232544;border-radius:18px;background:#ffb03a;color:#232544;font:inherit;touch-action:manipulation}
-#ver{position:fixed;right:max(14px,env(safe-area-inset-right));top:10px;margin:0;font-size:13px;opacity:.6}
+#ver{position:absolute;right:max(14px,var(--sr,0px));top:10px;margin:0;font-size:13px;opacity:.6}
 #hint{margin:0;font-size:14px;opacity:.75;max-width:24em}
-@media(max-height:480px) and (orientation:landscape){#moon{grid-row:1/6}#load{row-gap:7px}}
+#stage.short #moon{grid-row:1/6}#stage.short #load{row-gap:7px}
 </style>
 <link rel="manifest" href="app.webmanifest">
 <link rel="icon" href="icon.png">
@@ -53,20 +56,18 @@ background:radial-gradient(circle at 50% 42%,#24503f 0,#17323f 40%,#14203a 80%);
 <meta name="theme-color" content="#14203a">
 </head>
 <body>
-<canvas id="canvas" tabindex="-1">這個瀏覽器不支援遊戲畫面。</canvas>
+<div id="stage"><canvas id="canvas" tabindex="-1">這個瀏覽器不支援遊戲畫面。</canvas>
 <div id="load"><div id="moon"><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="136" height="136" viewBox="0 0 136 136">
 <defs><linearGradient id="tu" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4fb39a"/><stop offset="1" stop-color="#2b7f7c"/></linearGradient><radialGradient id="sk" cx="0.4" cy="0.3" r="0.8"><stop offset="0" stop-color="#ffeccb"/><stop offset="1" stop-color="#f6c89a"/></radialGradient><radialGradient id="cap" cx="0.4" cy="0.3" r="0.8"><stop offset="0" stop-color="#d98a4a"/><stop offset="1" stop-color="#9b5428"/></radialGradient></defs>
 <g stroke-linecap="round" stroke-linejoin="round">
 <path d="M42 92 C38 118 44 128 66 128 C90 128 98 118 92 92 Z" fill="url(#tu)" stroke="#1d2036" stroke-width="5" /><path d="M52 112 L82 112" fill="none" stroke="#8a4b2a" stroke-width="4" /><ellipse cx="67" cy="112" rx="5" ry="5" fill="#ffd66b" stroke="#1d2036" stroke-width="3"/><path d="M30 66 C28 94 46 104 68 104 C92 104 106 92 104 66 Z" fill="url(#sk)" stroke="#1d2036" stroke-width="5" /><path d="M36 92 C48 106 88 106 100 92 C104 100 100 110 88 111 C74 115 58 115 46 111 C34 108 32 98 36 92 Z" fill="#ff7a59" stroke="#1d2036" stroke-width="5" /><path d="M40 106 C30 112 24 122 28 130 C36 128 44 122 50 112 Z" fill="#ff7a59" stroke="#1d2036" stroke-width="5" /><ellipse cx="66" cy="82" rx="6.4" ry="9.2" fill="#1d2036" stroke="none" stroke-width="0"/><ellipse cx="68.0" cy="78.8" rx="2.4" ry="2.8" fill="#fff" stroke="none" stroke-width="0"/><ellipse cx="92" cy="82" rx="6.4" ry="9.2" fill="#1d2036" stroke="none" stroke-width="0"/><ellipse cx="94.0" cy="78.8" rx="2.4" ry="2.8" fill="#fff" stroke="none" stroke-width="0"/><ellipse cx="56" cy="92" rx="6" ry="4" fill="#ff9d86" stroke="none" stroke-width="0"/><ellipse cx="100" cy="92" rx="5" ry="4" fill="#ff9d86" stroke="none" stroke-width="0"/><path d="M76 91 Q80 95 84 91" fill="none" stroke="#1d2036" stroke-width="3.5" /><path d="M20 66 C16 34 40 16 68 16 C98 16 120 36 116 66 C108 76 92 72 84 66 C74 74 60 74 52 67 C42 75 26 76 20 66 Z" fill="url(#cap)" stroke="#1d2036" stroke-width="5" /><path d="M34 40 L52 60 M52 26 L80 58 M74 20 L104 54 M100 32 L82 58 M82 20 L50 58 M56 22 L30 52" fill="none" stroke="#7a3f22" stroke-width="3" opacity="0.55"/><path d="M68 18 C66 8 72 2 82 4 C80 10 78 14 76 18 Z" fill="#6b3a20" stroke="#1d2036" stroke-width="5" /><path d="M80 6 C92 -2 106 4 106 14 C94 18 84 14 80 6 Z" fill="#8edb6a" stroke="#1d2036" stroke-width="4" />
 </g>
 </svg></div>
-<h1>栗栗與熄燈森林</h1><div id="bar"><i></i></div><p id="say">栗栗正在起床…</p><p id="hint"></p><button id="more" type="button">再試一次</button><p id="ver">9.9</p></div>
+<h1>栗栗與熄燈森林</h1><div id="bar"><i></i></div><p id="say">栗栗正在起床…</p><p id="hint"></p><button id="more" type="button">再試一次</button><p id="ver">10.0</p></div>
+<div id="broken"><span>畫面斷掉了，存檔都還在。</span><button type="button">接著玩</button></div></div>
 <div id="probe"></div>
 <div id="codebox"><input type="text" aria-label="禮包碼" placeholder="長按貼上禮包碼" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" enterkeyhint="done"><button type="button">好</button><button type="button">取消</button></div>
-<div id="turn"><svg aria-hidden="true" viewBox="0 0 120 120"><rect x="34" y="8" width="52" height="104" rx="11" fill="#ffb03a" stroke="#232544" stroke-width="6"/><rect x="42" y="22" width="36" height="72" rx="4" fill="#17323f"/><circle cx="60" cy="103" r="4" fill="#232544"/></svg>
-<h2>把手機轉橫</h2><p>這一版要橫著玩。轉了沒反應的話，把手機的直向鎖定關掉再試。</p><button type="button">先不轉，直接玩</button></div>
 <script>
-document.querySelector('#turn button').onclick = () => document.getElementById('turn').classList.add('off');
 // 禮包碼的「貼上」：遊戲叫 CODE_ASK 打開輸入框，再用 CODE_TAKE 把貼上的字拿走
 (() => {
   const box = document.getElementById('codebox'), input = box.querySelector('input'), [ok, no] = box.querySelectorAll('button');
@@ -88,17 +89,105 @@ document.querySelector('#turn button').onclick = () => document.getElementById('
   };
   window.CODE_TAKE = () => { const v = got; got = ''; return v; };
 })();
-// 給遊戲看：左、右、下要空多少（裝置的點），還有畫面多高（網頁的點）
-window.SAFE_BOX = () => {
-  const s = getComputedStyle(document.getElementById('probe')), r = window.devicePixelRatio || 1;
-  let low = parseFloat(s.paddingBottom) || 0;
-  if (!low && /iPhone/.test(navigator.userAgent) && innerWidth > innerHeight) low = 21;   // iPhone 底下那條橫線
-  return [parseFloat(s.paddingLeft) * r, parseFloat(s.paddingRight) * r, low * r, innerHeight].join(',');
+</script>
+<script>
+// 同樣的狀態不用一直重設。遊戲每畫一批東西會重設四十幾項，手機的瀏覽器每一項都很慢，這裡把沒變的擋下來
+window.THIN = (gl) => {
+  if (!gl || gl.thin === 1) return gl;
+  gl.thin = 1;
+  const G = {}, keep = (k, f) => { const o = gl[k]; if (o) { G[k] = o.bind(gl); gl[k] = f; } };
+  const none = () => ({ en: 0, div: [], ptr: [] });
+  let va = null, real = null, unitNow = 0x84C0, vs = none(), buf = null, prog = null, unit = 0x84C0, vals = [];
+  const base = vs, tex = new Map(), caps = new Map(), seen = new WeakMap();
+  const slot = () => { let m = tex.get(unit); if (!m) tex.set(unit, m = new Map()); return m; };
+  keep('bindVertexArray', (v) => { if (v === va) return; va = v; if (v) { vs = seen.get(v); if (!vs) seen.set(v, vs = none()); } else vs = base; });
+  const put = () => { if (real !== va) { real = va; G.bindVertexArray(va); } };      // 真的要用的時候才換
+  keep('deleteVertexArray', (v) => { if (v && v === va) { va = null; vs = base; } if (v && v === real) real = null; G.deleteVertexArray(v); });
+  keep('enableVertexAttribArray', (i) => { const b = 1 << i; if (vs.en & b) return; vs.en |= b; put(); G.enableVertexAttribArray(i); });
+  keep('disableVertexAttribArray', (i) => { const b = 1 << i; if (!(vs.en & b)) return; vs.en &= ~b; put(); G.disableVertexAttribArray(i); });
+  keep('vertexAttribDivisor', (i, d) => { if ((vs.div[i] || 0) === d) return; vs.div[i] = d; put(); G.vertexAttribDivisor(i, d); });
+  const point = (k) => (i, a, b, c, d, e) => {
+    const p = vs.ptr[i];
+    if (p && p.k === k && p.f === buf && p.a === a && p.b === b && p.c === c && p.d === d && p.e === e) return;
+    if (p) { p.k = k; p.f = buf; p.a = a; p.b = b; p.c = c; p.d = d; p.e = e; } else vs.ptr[i] = { k, f: buf, a, b, c, d, e };
+    put();
+    k ? G.vertexAttribIPointer(i, a, b, c, d) : G.vertexAttribPointer(i, a, b, c, d, e);
+  };
+  keep('vertexAttribPointer', point(0)); keep('vertexAttribIPointer', point(1));
+  keep('bindBuffer', (t, b) => { if (t === 0x8892) { if (b === buf) return; buf = b; } else if (t === 0x8893) put(); G.bindBuffer(t, b); });
+  keep('deleteBuffer', (b) => { if (b) { if (b === buf) buf = null; for (const p of vs.ptr) if (p && p.f === b) p.k = -1; } G.deleteBuffer(b); });
+  keep('useProgram', (p) => { if (p === prog) return; prog = p; G.useProgram(p); });
+  keep('activeTexture', (u) => { unit = u; });
+  const on = () => { if (unitNow !== unit) { unitNow = unit; G.activeTexture(unit); } };
+  for (const k of ['drawArrays', 'drawElements', 'drawArraysInstanced', 'drawElementsInstanced', 'drawRangeElements', 'bufferData', 'bufferSubData', 'getVertexAttrib']) keep(k, (...a) => { put(); return G[k](...a); });
+  for (const k of ['texParameteri', 'texParameterf', 'texImage2D', 'texImage3D', 'texSubImage2D', 'texSubImage3D', 'texStorage2D', 'texStorage3D', 'compressedTexImage2D', 'compressedTexImage3D', 'compressedTexSubImage2D', 'compressedTexSubImage3D', 'copyTexImage2D', 'copyTexSubImage2D', 'copyTexSubImage3D', 'generateMipmap', 'getTexParameter']) keep(k, (...a) => { on(); return G[k](...a); });
+  keep('bindTexture', (t, x) => { const m = slot(); if (m.has(t) && m.get(t) === x) return; m.set(t, x); on(); G.bindTexture(t, x); });
+  keep('deleteTexture', (x) => { for (const m of tex.values()) for (const [t, y] of m) if (y === x) m.delete(t); G.deleteTexture(x); });
+  keep('vertexAttrib4f', (i, a, b, c, d) => { const v = vals[i]; if (v && v[0] === a && v[1] === b && v[2] === c && v[3] === d) return; vals[i] = [a, b, c, d]; G.vertexAttrib4f(i, a, b, c, d); });
+  keep('enable', (c) => { if (caps.get(c) === 1) return; caps.set(c, 1); G.enable(c); });
+  keep('disable', (c) => { if (caps.get(c) === 0) return; caps.set(c, 0); G.disable(c); });
+  let eq = -1, bf = '';
+  keep('blendEquation', (m) => { if (m === eq) return; eq = m; G.blendEquation(m); });
+  keep('blendEquationSeparate', (a, b) => { eq = -1; G.blendEquationSeparate(a, b); });
+  let f0, f1, f2, f3;
+  keep('blendFuncSeparate', (a, b, c, d) => { if (a === f0 && b === f1 && c === f2 && d === f3) return; f0 = a; f1 = b; f2 = c; f3 = d; G.blendFuncSeparate(a, b, c, d); });
+  keep('blendFunc', (a, b) => { f0 = -1; G.blendFunc(a, b); });
+  return gl;
 };
+// 畫面永遠是橫的：手機直著拿就自己轉 90 度，手指的位置也跟著轉。手機在轉的時候先不動，停好了才改一次大小
+(() => {
+  const phone = matchMedia('(pointer:coarse)').matches || /iPhone|iPad|Android/.test(navigator.userAgent), box = document.getElementById('stage');
+  const CAP = [1.4, 1.7, 2];                      // 畫質低、中、高時，手機一點最多畫幾格
+  const S = window.STAGE = { w: 0, h: 0, turn: false, level: phone ? 1 : 2, playing: false, phone };
+  S.ratio = () => { const d = window.devicePixelRatio || 1; return phone ? Math.min(d, CAP[S.level]) : d * [0.7, 0.85, 1][S.level]; };
+  const look = () => { const W = innerWidth, H = innerHeight, turn = phone && H > W; return [turn ? H : W, turn ? W : H, turn, W]; };
+  const inset = () => { const s = getComputedStyle(document.getElementById('probe')); return ['Top', 'Right', 'Bottom', 'Left'].map((k) => parseFloat(s['padding' + k]) || 0); };
+  let gap = [0, 0, 0];
+  const put = () => {
+    const [w, h, turn, W] = look();
+    if (!w || !h) return;
+    S.w = w; S.h = h; S.turn = turn;
+    box.style.width = w + 'px'; box.style.height = h + 'px';
+    box.style.transform = turn ? `translateX(${W}px) rotate(90deg)` : 'none';
+    const [t, r, b, l] = inset();
+    gap = turn ? [t, b, l] : [l, r, b || (/iPhone/.test(navigator.userAgent) ? 21 : 0)];      // 左、右、下
+    box.style.setProperty('--sl', gap[0] + 'px'); box.style.setProperty('--sr', gap[1] + 'px'); box.style.setProperty('--sb', gap[2] + 'px');
+    box.classList.toggle('short', h <= 480);
+  };
+  let timer = 0, last = '', tries = 0;
+  const settle = () => {
+    const now = look().join();
+    if (now !== last && tries++ < 12) { last = now; timer = setTimeout(settle, 130); return; }
+    if (document.getElementById('codebox').classList.contains('on')) timer = setTimeout(moved, 500);      // 正在打字，鍵盤收起來再說
+    else put();
+  };
+  const moved = () => { clearTimeout(timer); tries = 0; last = ''; timer = setTimeout(settle, 60); };
+  addEventListener('resize', moved); addEventListener('orientationchange', () => { moved(); setTimeout(moved, 700); });
+  addEventListener('pageshow', moved); document.addEventListener('visibilitychange', () => { if (!document.hidden) moved(); });
+  put();
+  // 遊戲問：左、右、下要空多少（裝置的點），還有畫面多高（網頁的點）
+  window.SAFE_BOX = () => { const r = S.ratio(); return [gap[0] * r, gap[1] * r, gap[2] * r, S.h].join(','); };
+  // 手指在轉過的畫面上是哪裡
+  S.at = (e, rect, c) => S.turn ? [(e.clientY - rect.y) * c.width / rect.height, (rect.x + rect.width - e.clientX) * c.height / rect.width] : [(e.clientX - rect.x) * c.width / rect.width, (e.clientY - rect.y) * c.height / rect.height];
+  // 玩到一半突然被手機關掉，下次開就知道，先用省記憶體的畫質
+  const note = (k, v) => { try { if (v === undefined) return localStorage.getItem(k); if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) {} return null; };
+  S.fell = +(note('lili-fell') || 0);
+  if (note('lili-live')) { S.fell++; note('lili-fell', S.fell); note('lili-live', null); }
+  const live = () => note('lili-live', S.playing && !document.hidden ? '1' : null);
+  S.begin = () => { S.playing = true; live(); setTimeout(() => note('lili-fell', null), 600000); };
+  addEventListener('pagehide', () => note('lili-live', null)); document.addEventListener('visibilitychange', live); addEventListener('pageshow', live);
+  // 畫面真的斷掉的時候，不要停在那裡：點一下重新打開，存檔都在
+  const broken = () => { const b = document.getElementById('broken'); if (b) b.style.display = 'grid'; };
+  document.getElementById('canvas').addEventListener('webglcontextlost', (e) => { e.preventDefault(); broken(); });
+  addEventListener('error', (e) => { if (S.playing && /RuntimeError|unreachable|memory access|Aborted/.test(String(e.message) + (e.error && e.error.name))) broken(); });
+  document.querySelector('#broken button').onclick = () => location.reload();
+  const get = HTMLCanvasElement.prototype.getContext;
+  HTMLCanvasElement.prototype.getContext = function (kind, o) { const g = get.call(this, kind, o); return kind === 'webgl2' && this.id === 'canvas' ? THIN(g) : g; };
+})();
 </script>
 <script>
 window.SITE = 1;
-const PARTS = [["w00",409625,1048576,3263812338],["w01",353731,1048576,333175393],["w02",360765,1048576,3658125780],["w03",354720,1048576,3110390908],["w04",333035,1048576,4230045388],["w05",352671,1048576,4031426208],["w06",337459,1048576,1257743320],["w07",364344,1048576,431014758],["w08",329155,1048576,2961128477],["w09",224621,1048576,3921362980],["w10",307498,1048576,1915739580],["w11",254949,1048576,2665887691],["w12",262643,1048576,2273606698],["w13",170016,1048576,1980305619],["w14",299724,1048576,1408598964],["w15",322260,1048576,3155067239],["w16",305742,1048576,2423752416],["w17",308680,1048576,3318041300],["w18",195233,1048576,2306080946],["w19",240556,1048576,3291434126],["w20",206027,1048576,4066253254],["w21",261431,1048576,505297397],["w22",258994,1048576,2028621444],["w23",306686,1048576,2481461868],["w24",288167,1048576,2391538160],["w25",241653,1048576,1916235350],["w26",310301,1048576,3204158670],["w27",379403,1048576,2147502842],["w28",509652,1048576,3430379477],["w29",410139,1048576,2667927728],["w30",278747,555135,1132123647],["p00",1011103,1048576,1216933122],["p01",1022289,1048576,1214894030],["p02",1015186,1048576,3177345903],["p03",971278,1048576,1279150595],["p04",917453,1048576,3380428235],["p05",923828,1048576,4217231278],["p06",920083,1048576,2351323638],["p07",1048128,1048576,2571712925],["p08",1048914,1048576,2747139539],["p09",1048914,1048576,4102430734],["p10",1048914,1048576,4089177821],["p11",1047266,1048576,928701764],["p12",1007552,1048576,2864356245],["p13",46034,96744,3886193080]], BUILD = "39b76a48", VER = "9.9", config = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":13728232,"index.wasm":32012415},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
+const PARTS = [["w0249895f",1476974,4194304,38373727],["wb5a611b6",1385960,4194304,3047559606],["wacb090e9",1114611,4194304,2897252585],["w9d919fd5",1053248,4194304,2643566549],["w001929d7",1047644,4194304,1649111],["w7d712042",1030230,4194304,2104565826],["we4d63bd8",1218307,4194304,3839245272],["w836c74ba",1198993,2652287,2204923066],["p94201bc8",1119459,1158720,2485132232],["p2287f148",1025245,1050882,579334472],["pe077303a",2501789,2621971,3765907514],["p8e205841",3697274,4086237,2384484417],["p8b0a0004",3383823,3382775,2332688388],["pa741a043",2069674,2169691,2806095939]], BUILD = "db3c32a0", VER = "10.0", config = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":14470276,"index.wasm":32012415},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
 // 舊的 iPhone 沒有 DecompressionStream，自己解壓縮（gzip 裡的 deflate）
 function inflate(z, size) {
   const out = new Uint8Array(size); let at = 10, o = 0, hold = 0, bits = 0;
@@ -135,16 +224,17 @@ function draw() {
   const n = have(), left = total - n, still = Date.now() - moved;
   bar.style.width = (n / total * 100).toFixed(1) + '%';
   if (still < 5000) { say.textContent = '下載中 ' + (n / MB).toFixed(1) + ' / ' + (total / MB).toFixed(1) + ' MB'; more.style.display = 'none'; return; }
-  say.textContent = '網路停了一下，還差 ' + Math.max(0.1, left / MB).toFixed(1) + ' MB，正在自己重試…' + (still > 25000 ? '檢查一下網路' : '');
+  say.textContent = '網路停了一下，還差 ' + Math.max(0.1, left / MB).toFixed(1) + ' MB，正在自己重試…' + (/ 404$/.test(why) ? '網站可能正在換新版，等一分鐘' : still > 25000 ? '檢查一下網路' : '');
   more.style.display = still > 9000 ? 'block' : 'none';
 }
 async function piece(name, size) {
+  const kept = await keep(name); if (kept) { live[name] = size; moved = Date.now(); return kept; }
   for (let n = 0; ; n++) {
     const c = new AbortController(); let t = 0;
     const alive = () => { clearTimeout(t); t = setTimeout(() => c.abort(), 8000); };
     active.add(c); alive();
     try {
-      const r = await fetch(name + '.bin?b=' + BUILD, { signal: c.signal, cache: n ? 'reload' : 'default' });
+      const r = await fetch(name + '.bin', { signal: c.signal, cache: n ? 'reload' : 'default' });
       if (!r.ok) throw new Error(name + ' ' + r.status);
       const out = new Uint8Array(size), reader = r.body.getReader(); let at = 0;
       for (;;) {
@@ -157,23 +247,37 @@ async function piece(name, size) {
       if (at !== size) throw new Error(name + ' 少了 ' + (size - at));
       const p = PARTS.find((q) => q[0] === name), v = new DataView(out.buffer);
       if (v.getUint32(size - 8, true) !== p[3] >>> 0) throw new Error(name + ' 是別的版本');
-      return await unzip(out, p[2]);
+      const big = await unzip(out, p[2]); await keep(name, big); return big;
     } catch (e) { why = String(e && e.message || e); live[name] = 0; }
     finally { clearTimeout(t); active.delete(c); }
     if (n === 2) try { const h = await (await fetch('index.html?n=' + Date.now(), { cache: 'reload' })).text(); if (h.includes('BUILD = "') && !h.includes('BUILD = "' + BUILD + '"')) return location.reload(); } catch (e) {}
     await nap(Math.min(4000, 250 * (n + 1)));
   }
 }
+let shelf = null;
+const opened = window.caches ? caches.open('lili').then((s) => { shelf = s; }).catch(() => {}) : Promise.resolve();
+async function keep(name, out) {
+  try {
+    await opened; if (!shelf) return null;
+    const url = 'keep/' + name;
+    if (out) { await shelf.put(url, new Response(out)); return null; }
+    const hit = await shelf.match(url); if (!hit) return null;
+    const b = new Uint8Array(await hit.arrayBuffer()), p = PARTS.find((q) => q[0] === name);
+    return b.length === p[2] ? b : null;
+  } catch (e) { return null; }
+}
+const sweep = async () => { try { await opened; if (shelf) for (const k of await shelf.keys()) if (!PARTS.some((p) => k.url.endsWith('/' + p[0]))) await shelf.delete(k); } catch (e) {} };
 async function all() {
   const line = PARTS.slice();
-  const worker = async () => { while (line.length) { const [name, size] = line.shift(); got[name] = await piece(name, size); } };
+  const worker = async () => { while (line.length) { const [name, size] = line.shift(); got[name] = new Blob([await piece(name, size)]);      // 變成 Blob，瀏覽器可以放到別的地方，不佔這一頁的記憶體
+    } };
   await Promise.all([worker(), worker(), worker()]);
   const join = (c, type) => { const mine = PARTS.filter((p) => p[0][0] === c).map((p) => p[0]); const b = new Blob(mine.map((k) => got[k]), { type }); return b; };
   return { 'index.wasm': join('w', 'application/wasm'), 'index.pck': join('p', 'application/octet-stream') };
 }
 const script = async () => {                 // 主程式也可能只來一半，沒有 Engine 就再拿一次
   for (let n = 0; typeof Engine === 'undefined'; n++) {
-    await new Promise((ok) => { const s = document.createElement('script'); s.src = 'index.js?b=' + BUILD + (n ? '&n=' + n : ''); s.onload = s.onerror = ok; setTimeout(ok, 15000); document.body.append(s); });
+    await new Promise((ok) => { const s = document.createElement('script'); s.src = 'gdc8f76b2.js' + (n ? '?n=' + n : ''); s.onload = s.onerror = ok; setTimeout(ok, 15000); document.body.append(s); });
     if (typeof Engine === 'undefined') await nap(800);
   }
 };
@@ -198,7 +302,7 @@ const clock = setInterval(draw, 250);
   for (const k in got) delete got[k];
   config.canvas = $('canvas');
   await new Engine(config).startGame({});
-  stage = 'play'; clearTimeout(slow); window.fetch = real; $('load').remove();
+  stage = 'play'; clearTimeout(slow); window.fetch = real; STAGE.begin(); sweep(); $('load').remove();
 })().catch(fail);
 </script>
 </body>
