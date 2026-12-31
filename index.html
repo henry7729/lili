@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1, user-scalable=no">
+<title>栗栗與熄燈森林</title>
+<style>
+html,body{margin:0;height:100%;background:#14203a;overflow:hidden;overscroll-behavior:none;touch-action:none;color-scheme:dark;-webkit-user-select:none;user-select:none}
+canvas{display:block;position:fixed;inset:0;width:100%;height:100%;outline:none;touch-action:none}
+#load{position:fixed;inset:0;display:grid;place-content:center;justify-items:center;gap:14px;text-align:center;
+padding:12px max(20px,env(safe-area-inset-right)) max(30px,env(safe-area-inset-bottom)) max(20px,env(safe-area-inset-left));
+background:radial-gradient(circle at 50% 42%,#24503f 0,#17323f 40%,#14203a 80%);color:#fff3d9;font:17px/1.5 "Huninn","PingFang TC","Noto Sans TC","Microsoft JhengHei",sans-serif}
+#moon{display:grid;place-items:center;width:188px;height:188px;border-radius:50%;background:#ffd873;box-shadow:0 0 60px 12px #e6a94a55}
+#load svg{width:136px;height:136px;animation:hop 1s ease-in-out infinite alternate}
+#load h1{margin:14px 0 0;font-size:36px;line-height:1.15;color:#ffe08a;font-weight:600}
+#bar{width:min(280px,70vw);height:14px;border-radius:9px;background:#0d1530;overflow:hidden}
+#bar i{display:block;height:100%;width:0;background:#ffb03a}
+#say{margin:0;min-height:1.5em;max-width:26em;text-wrap:balance}
+@media(max-height:480px) and (orientation:landscape){
+#load{grid-template-columns:auto minmax(0,auto);column-gap:34px;row-gap:10px;justify-items:start;text-align:left}
+#moon{grid-row:1/4;width:min(168px,54vh);height:min(168px,54vh);align-self:center}
+#load svg{width:74%;height:74%}
+#load h1{margin:0;align-self:end;font-size:32px}
+#say{max-width:20em}}
+@keyframes hop{to{transform:translateY(-10px)}}
+@media(prefers-reduced-motion:reduce){#load svg{animation:none}}
+#probe{position:fixed;visibility:hidden;padding:0 env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+#turn{position:fixed;inset:0;z-index:5;display:none;place-content:center;justify-items:center;gap:16px;text-align:center;padding:28px;background:#14203af2;color:#fff3d9;font:18px/1.7 "Huninn","PingFang TC","Noto Sans TC","Microsoft JhengHei",sans-serif}
+#turn h2{margin:0;font-size:32px;color:#ffd56b;font-weight:600}
+#turn p{margin:0;max-width:20em}
+#turn button{margin-top:10px;padding:12px 26px;border:3px solid #232544;border-radius:20px;background:#fff3d9;color:#232544;font:inherit}
+#turn svg{width:120px;height:120px;animation:tilt 2.2s ease-in-out infinite}
+@keyframes tilt{0%,20%{transform:rotate(0)}60%,85%{transform:rotate(-90deg)}100%{transform:rotate(0)}}
+@media(prefers-reduced-motion:reduce){#turn svg{animation:none;transform:rotate(-90deg)}}
+@media(orientation:portrait) and (pointer:coarse){#turn:not(.off){display:grid}}
+#codebox{position:fixed;top:0;left:0;right:0;z-index:4;display:none;justify-content:center;gap:8px;padding:8px max(16px,env(safe-area-inset-right)) 8px max(16px,env(safe-area-inset-left));background:#14203af2}
+#codebox.on{display:flex}
+#codebox input{flex:0 1 340px;min-width:0;height:44px;box-sizing:border-box;padding:0 12px;border:3px solid #232544;border-radius:14px;background:#fff3d9;color:#232544;font:18px ui-monospace,Menlo,monospace;-webkit-user-select:text;user-select:text;touch-action:auto}
+#codebox button{height:44px;padding:0 16px;border:3px solid #232544;border-radius:14px;background:#ffb03a;color:#232544;font:17px "Huninn","PingFang TC","Noto Sans TC","Microsoft JhengHei",sans-serif}
+#codebox button+button{background:#fff3d9}
+#more{display:none;padding:10px 24px;border:3px solid #232544;border-radius:18px;background:#ffb03a;color:#232544;font:inherit;touch-action:manipulation}
+#ver{position:fixed;right:max(14px,env(safe-area-inset-right));top:10px;margin:0;font-size:13px;opacity:.6}
+#hint{margin:0;font-size:14px;opacity:.75;max-width:24em}
+@media(max-height:480px) and (orientation:landscape){#moon{grid-row:1/6}#load{row-gap:7px}}
+</style>
+<link rel="manifest" href="app.webmanifest">
+<link rel="icon" href="icon.png">
+<link rel="apple-touch-icon" href="icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="栗栗">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#14203a">
+</head>
+<body>
+<canvas id="canvas" tabindex="-1">這個瀏覽器不支援遊戲畫面。</canvas>
+<div id="load"><div id="moon"><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="136" height="136" viewBox="0 0 136 136">
+<defs><linearGradient id="tu" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4fb39a"/><stop offset="1" stop-color="#2b7f7c"/></linearGradient><radialGradient id="sk" cx="0.4" cy="0.3" r="0.8"><stop offset="0" stop-color="#ffeccb"/><stop offset="1" stop-color="#f6c89a"/></radialGradient><radialGradient id="cap" cx="0.4" cy="0.3" r="0.8"><stop offset="0" stop-color="#d98a4a"/><stop offset="1" stop-color="#9b5428"/></radialGradient></defs>
+<g stroke-linecap="round" stroke-linejoin="round">
+<path d="M42 92 C38 118 44 128 66 128 C90 128 98 118 92 92 Z" fill="url(#tu)" stroke="#1d2036" stroke-width="5" /><path d="M52 112 L82 112" fill="none" stroke="#8a4b2a" stroke-width="4" /><ellipse cx="67" cy="112" rx="5" ry="5" fill="#ffd66b" stroke="#1d2036" stroke-width="3"/><path d="M30 66 C28 94 46 104 68 104 C92 104 106 92 104 66 Z" fill="url(#sk)" stroke="#1d2036" stroke-width="5" /><path d="M36 92 C48 106 88 106 100 92 C104 100 100 110 88 111 C74 115 58 115 46 111 C34 108 32 98 36 92 Z" fill="#ff7a59" stroke="#1d2036" stroke-width="5" /><path d="M40 106 C30 112 24 122 28 130 C36 128 44 122 50 112 Z" fill="#ff7a59" stroke="#1d2036" stroke-width="5" /><ellipse cx="66" cy="82" rx="6.4" ry="9.2" fill="#1d2036" stroke="none" stroke-width="0"/><ellipse cx="68.0" cy="78.8" rx="2.4" ry="2.8" fill="#fff" stroke="none" stroke-width="0"/><ellipse cx="92" cy="82" rx="6.4" ry="9.2" fill="#1d2036" stroke="none" stroke-width="0"/><ellipse cx="94.0" cy="78.8" rx="2.4" ry="2.8" fill="#fff" stroke="none" stroke-width="0"/><ellipse cx="56" cy="92" rx="6" ry="4" fill="#ff9d86" stroke="none" stroke-width="0"/><ellipse cx="100" cy="92" rx="5" ry="4" fill="#ff9d86" stroke="none" stroke-width="0"/><path d="M76 91 Q80 95 84 91" fill="none" stroke="#1d2036" stroke-width="3.5" /><path d="M20 66 C16 34 40 16 68 16 C98 16 120 36 116 66 C108 76 92 72 84 66 C74 74 60 74 52 67 C42 75 26 76 20 66 Z" fill="url(#cap)" stroke="#1d2036" stroke-width="5" /><path d="M34 40 L52 60 M52 26 L80 58 M74 20 L104 54 M100 32 L82 58 M82 20 L50 58 M56 22 L30 52" fill="none" stroke="#7a3f22" stroke-width="3" opacity="0.55"/><path d="M68 18 C66 8 72 2 82 4 C80 10 78 14 76 18 Z" fill="#6b3a20" stroke="#1d2036" stroke-width="5" /><path d="M80 6 C92 -2 106 4 106 14 C94 18 84 14 80 6 Z" fill="#8edb6a" stroke="#1d2036" stroke-width="4" />
+</g>
+</svg></div>
+<h1>栗栗與熄燈森林</h1><div id="bar"><i></i></div><p id="say">栗栗正在起床…</p><p id="hint"></p><button id="more" type="button">再試一次</button><p id="ver">9.9</p></div>
+<div id="probe"></div>
+<div id="codebox"><input type="text" aria-label="禮包碼" placeholder="長按貼上禮包碼" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" enterkeyhint="done"><button type="button">好</button><button type="button">取消</button></div>
+<div id="turn"><svg aria-hidden="true" viewBox="0 0 120 120"><rect x="34" y="8" width="52" height="104" rx="11" fill="#ffb03a" stroke="#232544" stroke-width="6"/><rect x="42" y="22" width="36" height="72" rx="4" fill="#17323f"/><circle cx="60" cy="103" r="4" fill="#232544"/></svg>
+<h2>把手機轉橫</h2><p>這一版要橫著玩。轉了沒反應的話，把手機的直向鎖定關掉再試。</p><button type="button">先不轉，直接玩</button></div>
+<script>
+document.querySelector('#turn button').onclick = () => document.getElementById('turn').classList.add('off');
+// 禮包碼的「貼上」：遊戲叫 CODE_ASK 打開輸入框，再用 CODE_TAKE 把貼上的字拿走
+(() => {
+  const box = document.getElementById('codebox'), input = box.querySelector('input'), [ok, no] = box.querySelectorAll('button');
+  let got = '';
+  const shut = (take) => { if (take) got = input.value.trim(); box.classList.remove('on'); input.blur(); document.getElementById('canvas').focus(); };
+  ok.onclick = () => shut(true);
+  no.onclick = () => { ok.onclick = () => shut(true); shut(false); };
+  input.addEventListener('paste', () => setTimeout(() => { if (input.value.trim()) shut(true); }, 60));
+  for (const kind of ['keydown', 'keyup', 'keypress']) input.addEventListener(kind, (e) => { e.stopPropagation(); if (kind === 'keydown' && e.key === 'Enter') shut(true); });
+  window.CODE_ASK = (hint) => { input.value = ''; got = ''; input.readOnly = false; input.placeholder = hint || '長按貼上禮包碼'; ok.textContent = '好'; box.classList.add('on'); };
+  // 角色碼：把一長串字給人複製。先試著直接複製，不行就讓他長按
+  window.CODE_SHOW = (text) => {
+    input.value = text; input.readOnly = true; ok.textContent = '複製'; box.classList.add('on');
+    ok.onclick = async () => {
+      let done = false;
+      try { await navigator.clipboard.writeText(text); done = true; } catch (e) { input.focus(); input.setSelectionRange(0, text.length); try { done = document.execCommand('copy'); } catch (e2) {} }
+      if (done) { ok.textContent = '複製好了'; setTimeout(() => { ok.onclick = () => shut(true); shut(false); }, 700); } else ok.textContent = '長按複製';
+    };
+  };
+  window.CODE_TAKE = () => { const v = got; got = ''; return v; };
+})();
+// 給遊戲看：左、右、下要空多少（裝置的點），還有畫面多高（網頁的點）
+window.SAFE_BOX = () => {
+  const s = getComputedStyle(document.getElementById('probe')), r = window.devicePixelRatio || 1;
+  let low = parseFloat(s.paddingBottom) || 0;
+  if (!low && /iPhone/.test(navigator.userAgent) && innerWidth > innerHeight) low = 21;   // iPhone 底下那條橫線
+  return [parseFloat(s.paddingLeft) * r, parseFloat(s.paddingRight) * r, low * r, innerHeight].join(',');
+};
+</script>
+<script>
+window.SITE = 1;
+const PARTS = [["w00",409625,1048576,3263812338],["w01",353731,1048576,333175393],["w02",360765,1048576,3658125780],["w03",354720,1048576,3110390908],["w04",333035,1048576,4230045388],["w05",352671,1048576,4031426208],["w06",337459,1048576,1257743320],["w07",364344,1048576,431014758],["w08",329155,1048576,2961128477],["w09",224621,1048576,3921362980],["w10",307498,1048576,1915739580],["w11",254949,1048576,2665887691],["w12",262643,1048576,2273606698],["w13",170016,1048576,1980305619],["w14",299724,1048576,1408598964],["w15",322260,1048576,3155067239],["w16",305742,1048576,2423752416],["w17",308680,1048576,3318041300],["w18",195233,1048576,2306080946],["w19",240556,1048576,3291434126],["w20",206027,1048576,4066253254],["w21",261431,1048576,505297397],["w22",258994,1048576,2028621444],["w23",306686,1048576,2481461868],["w24",288167,1048576,2391538160],["w25",241653,1048576,1916235350],["w26",310301,1048576,3204158670],["w27",379403,1048576,2147502842],["w28",509652,1048576,3430379477],["w29",410139,1048576,2667927728],["w30",278747,555135,1132123647],["p00",1011103,1048576,1216933122],["p01",1022289,1048576,1214894030],["p02",1015186,1048576,3177345903],["p03",971278,1048576,1279150595],["p04",917453,1048576,3380428235],["p05",923828,1048576,4217231278],["p06",920083,1048576,2351323638],["p07",1048128,1048576,2571712925],["p08",1048914,1048576,2747139539],["p09",1048914,1048576,4102430734],["p10",1048914,1048576,4089177821],["p11",1047266,1048576,928701764],["p12",1007552,1048576,2864356245],["p13",46034,96744,3886193080]], BUILD = "39b76a48", VER = "9.9", config = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":13728232,"index.wasm":32012415},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
+// 舊的 iPhone 沒有 DecompressionStream，自己解壓縮（gzip 裡的 deflate）
+function inflate(z, size) {
+  const out = new Uint8Array(size); let at = 10, o = 0, hold = 0, bits = 0;
+  const need = (n) => { while (bits < n) { hold |= z[at++] << bits; bits += 8; } const v = hold & ((1 << n) - 1); hold >>>= n; bits -= n; return v; };
+  const tree = (len) => { const c = new Uint16Array(16), off = new Uint16Array(16), sym = new Uint16Array(len.length); for (const l of len) c[l]++; c[0] = 0; for (let i = 1; i < 16; i++) off[i] = off[i - 1] + c[i - 1]; len.forEach((l, i) => { if (l) sym[off[l]++] = i; }); return [c, sym]; };
+  const read = ([c, sym]) => { let code = 0, first = 0, i = 0; for (let l = 1; l < 16; l++) { code |= need(1); const n = c[l]; if (code - n < first) return sym[i + code - first]; i += n; first = (first + n) << 1; code <<= 1; } throw new Error('解壓縮失敗'); };
+  const LB = [3,4,5,6,7,8,9,10,11,13,15,17,19,23,27,31,35,43,51,59,67,83,99,115,131,163,195,227,258], LX = [0,0,0,0,0,0,0,0,1,1,1,1,2,2,2,2,3,3,3,3,4,4,4,4,5,5,5,5,0];
+  const DB = [1,2,3,4,5,7,9,13,17,25,33,49,65,97,129,193,257,385,513,769,1025,1537,2049,3073,4097,6145,8193,12289,16385,24577], DX = [0,0,0,0,1,1,2,2,3,3,4,4,5,5,6,6,7,7,8,8,9,9,10,10,11,11,12,12,13,13];
+  for (let last = 0; !last;) {
+    last = need(1); const kind = need(2);
+    if (kind === 0) { hold = bits = 0; const n = z[at] | z[at + 1] << 8; at += 4; out.set(z.subarray(at, at + n), o); at += n; o += n; continue; }
+    let lit, dist;
+    if (kind === 1) { const l = new Uint8Array(288).fill(8); l.fill(9, 144, 256); l.fill(7, 256, 280); lit = tree(l); dist = tree(new Uint8Array(30).fill(5)); }
+    else { const nl = need(5) + 257, nd = need(5) + 1, nc = need(4) + 4, cl = new Uint8Array(19); for (let i = 0; i < nc; i++) cl[[16,17,18,0,8,7,9,6,10,5,11,4,12,3,13,2,14,1,15][i]] = need(3); const ct = tree(cl), l = new Uint8Array(nl + nd); for (let i = 0; i < nl + nd;) { const s = read(ct); if (s < 16) l[i++] = s; else { const v = s === 16 ? l[i - 1] : 0; let n = s === 16 ? 3 + need(2) : s === 17 ? 3 + need(3) : 11 + need(7); while (n--) l[i++] = v; } } lit = tree(l.subarray(0, nl)); dist = tree(l.subarray(nl)); }
+    for (;;) { const s = read(lit); if (s < 256) { out[o++] = s; continue; } if (s === 256) break; let n = LB[s - 257] + need(LX[s - 257]); const ds = read(dist), d = DB[ds] + need(DX[ds]); while (n--) { out[o] = out[o - d]; o++; } }
+  }
+  if (o !== size) throw new Error('解壓縮少了 ' + (size - o));
+  return out;
+}
+const unzip = async (z, size) => {
+  if (typeof DecompressionStream === 'undefined') return inflate(z, size);
+  const b = new Uint8Array(await new Response(new Blob([z]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer());
+  if (b.length !== size) throw new Error('解壓縮大小不對'); return b;
+};
+// 一次拿一小塊（最多 1 MB），斷了只補那一塊；很久沒動靜就自己重來；從背景回來會接著下載
+const $ = (id) => document.getElementById(id), say = $('say'), bar = document.querySelector('#bar i'), more = $('more');
+const MB = 1048576, total = PARTS.reduce((s, p) => s + p[1], 0), got = {}, live = {}, active = new Set();
+let moved = Date.now(), stage = 'load', wake = [], why = '';
+const nap = (ms) => new Promise((ok) => { const t = setTimeout(done, ms); function done() { clearTimeout(t); wake = wake.filter((f) => f !== done); ok(); } wake.push(done); });
+const nudge = () => { for (const c of [...active]) c.abort(); for (const f of [...wake]) f(); };
+const have = () => { let n = 0; for (const [name, size] of PARTS) n += got[name] ? size : live[name] || 0; return n; };
+function draw() {
+  if (stage !== 'load') return;
+  const n = have(), left = total - n, still = Date.now() - moved;
+  bar.style.width = (n / total * 100).toFixed(1) + '%';
+  if (still < 5000) { say.textContent = '下載中 ' + (n / MB).toFixed(1) + ' / ' + (total / MB).toFixed(1) + ' MB'; more.style.display = 'none'; return; }
+  say.textContent = '網路停了一下，還差 ' + Math.max(0.1, left / MB).toFixed(1) + ' MB，正在自己重試…' + (still > 25000 ? '檢查一下網路' : '');
+  more.style.display = still > 9000 ? 'block' : 'none';
+}
+async function piece(name, size) {
+  for (let n = 0; ; n++) {
+    const c = new AbortController(); let t = 0;
+    const alive = () => { clearTimeout(t); t = setTimeout(() => c.abort(), 8000); };
+    active.add(c); alive();
+    try {
+      const r = await fetch(name + '.bin?b=' + BUILD, { signal: c.signal, cache: n ? 'reload' : 'default' });
+      if (!r.ok) throw new Error(name + ' ' + r.status);
+      const out = new Uint8Array(size), reader = r.body.getReader(); let at = 0;
+      for (;;) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        alive();
+        if (at + value.length > size) throw new Error(name + ' 太長');
+        out.set(value, at); at += value.length; live[name] = at; moved = Date.now();
+      }
+      if (at !== size) throw new Error(name + ' 少了 ' + (size - at));
+      const p = PARTS.find((q) => q[0] === name), v = new DataView(out.buffer);
+      if (v.getUint32(size - 8, true) !== p[3] >>> 0) throw new Error(name + ' 是別的版本');
+      return await unzip(out, p[2]);
+    } catch (e) { why = String(e && e.message || e); live[name] = 0; }
+    finally { clearTimeout(t); active.delete(c); }
+    if (n === 2) try { const h = await (await fetch('index.html?n=' + Date.now(), { cache: 'reload' })).text(); if (h.includes('BUILD = "') && !h.includes('BUILD = "' + BUILD + '"')) return location.reload(); } catch (e) {}
+    await nap(Math.min(4000, 250 * (n + 1)));
+  }
+}
+async function all() {
+  const line = PARTS.slice();
+  const worker = async () => { while (line.length) { const [name, size] = line.shift(); got[name] = await piece(name, size); } };
+  await Promise.all([worker(), worker(), worker()]);
+  const join = (c, type) => { const mine = PARTS.filter((p) => p[0][0] === c).map((p) => p[0]); const b = new Blob(mine.map((k) => got[k]), { type }); return b; };
+  return { 'index.wasm': join('w', 'application/wasm'), 'index.pck': join('p', 'application/octet-stream') };
+}
+const script = async () => {                 // 主程式也可能只來一半，沒有 Engine 就再拿一次
+  for (let n = 0; typeof Engine === 'undefined'; n++) {
+    await new Promise((ok) => { const s = document.createElement('script'); s.src = 'index.js?b=' + BUILD + (n ? '&n=' + n : ''); s.onload = s.onerror = ok; setTimeout(ok, 15000); document.body.append(s); });
+    if (typeof Engine === 'undefined') await nap(800);
+  }
+};
+const fail = (e) => { stage = 'fail'; say.textContent = '遊戲打不開：' + String(e && e.message || e); $('hint').textContent = '把這個畫面截圖給栗栗的作者看'; more.textContent = '重新整理'; more.style.display = 'block'; more.onclick = () => location.reload(); };
+more.onclick = () => { moved = Date.now() - 5000; nudge(); };
+document.addEventListener('visibilitychange', () => { if (!document.hidden && stage === 'load') nudge(); });
+addEventListener('online', nudge);
+addEventListener('unhandledrejection', (e) => { if (stage === 'open') fail(e.reason); });
+const clock = setInterval(draw, 250);
+(async () => {
+  if (/iPhone|iPad/.test(navigator.userAgent) && !navigator.standalone) $('hint').textContent = '建議按「分享」→「加入主畫面」，從主畫面開才會全螢幕，進度也比較不會被 iPhone 清掉';
+  const files = all(); await script();
+  const missing = Engine.getMissingFeatures({ threads: false });
+  if (missing.length) throw new Error('這個瀏覽器少了 ' + missing.join('、'));
+  const ready = await files;
+  stage = 'open'; clearInterval(clock); bar.style.width = '100%'; more.style.display = 'none';
+  say.textContent = '下載好了，正在打開…'; $('hint').textContent = '第一次會停幾秒';
+  const slow = setTimeout(() => { say.textContent = '下載好了，可是打開得有點久'; $('hint').textContent = '開很多分頁的話，關掉幾個再重新整理看看'; more.textContent = '重新整理'; more.style.display = 'block'; more.onclick = () => location.reload(); }, 25000);
+  await new Promise((ok) => setTimeout(ok, 60));      // 先讓字畫出來
+  const real = window.fetch.bind(window);
+  window.fetch = (u, o) => { const b = ready[String(u && u.url || u).split('?')[0].split('/').pop()]; return b ? Promise.resolve(new Response(b, { headers: { 'Content-Type': b.type } })) : real(u, o); };
+  for (const k in got) delete got[k];
+  config.canvas = $('canvas');
+  await new Engine(config).startGame({});
+  stage = 'play'; clearTimeout(slow); window.fetch = real; $('load').remove();
+})().catch(fail);
+</script>
+</body>
+</html>
