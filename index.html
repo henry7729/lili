@@ -80,7 +80,7 @@ background:radial-gradient(circle at 50% 42%,#24503f 0,#17323f 40%,#14203a 80%);
 <path d="M42 92 C38 118 44 128 66 128 C90 128 98 118 92 92 Z" fill="url(#tu)" stroke="#1d2036" stroke-width="5" /><path d="M52 112 L82 112" fill="none" stroke="#8a4b2a" stroke-width="4" /><ellipse cx="67" cy="112" rx="5" ry="5" fill="#ffd66b" stroke="#1d2036" stroke-width="3"/><path d="M30 66 C28 94 46 104 68 104 C92 104 106 92 104 66 Z" fill="url(#sk)" stroke="#1d2036" stroke-width="5" /><path d="M36 92 C48 106 88 106 100 92 C104 100 100 110 88 111 C74 115 58 115 46 111 C34 108 32 98 36 92 Z" fill="#ff7a59" stroke="#1d2036" stroke-width="5" /><path d="M40 106 C30 112 24 122 28 130 C36 128 44 122 50 112 Z" fill="#ff7a59" stroke="#1d2036" stroke-width="5" /><ellipse cx="66" cy="82" rx="6.4" ry="9.2" fill="#1d2036" stroke="none" stroke-width="0"/><ellipse cx="68.0" cy="78.8" rx="2.4" ry="2.8" fill="#fff" stroke="none" stroke-width="0"/><ellipse cx="92" cy="82" rx="6.4" ry="9.2" fill="#1d2036" stroke="none" stroke-width="0"/><ellipse cx="94.0" cy="78.8" rx="2.4" ry="2.8" fill="#fff" stroke="none" stroke-width="0"/><ellipse cx="56" cy="92" rx="6" ry="4" fill="#ff9d86" stroke="none" stroke-width="0"/><ellipse cx="100" cy="92" rx="5" ry="4" fill="#ff9d86" stroke="none" stroke-width="0"/><path d="M76 91 Q80 95 84 91" fill="none" stroke="#1d2036" stroke-width="3.5" /><path d="M20 66 C16 34 40 16 68 16 C98 16 120 36 116 66 C108 76 92 72 84 66 C74 74 60 74 52 67 C42 75 26 76 20 66 Z" fill="url(#cap)" stroke="#1d2036" stroke-width="5" /><path d="M34 40 L52 60 M52 26 L80 58 M74 20 L104 54 M100 32 L82 58 M82 20 L50 58 M56 22 L30 52" fill="none" stroke="#7a3f22" stroke-width="3" opacity="0.55"/><path d="M68 18 C66 8 72 2 82 4 C80 10 78 14 76 18 Z" fill="#6b3a20" stroke="#1d2036" stroke-width="5" /><path d="M80 6 C92 -2 106 4 106 14 C94 18 84 14 80 6 Z" fill="#8edb6a" stroke="#1d2036" stroke-width="4" />
 </g>
 </svg></div>
-<h1>栗栗與熄燈森林</h1><div id="tune" role="img" aria-label="摸一下畫面就有音樂"><svg viewBox="0 0 24 24" fill="none" stroke="#fff3d9" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9.5h3.5L12 6v12l-4.500-3.500H4z" fill="#fff3d9"/><path d="M16 9.500l5 5M21 9.500l-5 5"/></svg></div><div id="bar"><i></i></div><p id="say">啵啵在叫大家起床…</p><p id="hint"></p><button id="more" type="button">再試一次</button><p id="ver">12.1</p></div>
+<h1>栗栗與熄燈森林</h1><div id="tune" role="img" aria-label="摸一下畫面就有音樂"><svg viewBox="0 0 24 24" fill="none" stroke="#fff3d9" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9.5h3.5L12 6v12l-4.500-3.500H4z" fill="#fff3d9"/><path d="M16 9.500l5 5M21 9.500l-5 5"/></svg></div><div id="bar"><i></i></div><p id="say">啵啵在叫大家起床…</p><p id="hint"></p><button id="more" type="button">再試一次</button><p id="ver">12.1.1</p></div>
 <div id="broken"><span>畫面斷掉了，存檔都還在。</span><button type="button">接著玩</button></div><div id="away"><span>遊戲在另一頁打開了，這一頁先停下來。</span><button type="button">在這頁繼續</button></div></div>
 <div id="probe"></div>
 <script>
@@ -148,20 +148,23 @@ background:radial-gradient(circle at 50% 42%,#24503f 0,#17323f 40%,#14203a 80%);
       if (state || over || !AC || !data || !wanted()) return;
       if (!ctx) { ctx = new AC(); (STAGE.more ??= []).push(ctx); }
       try { await ctx.resume(); } catch (e) {}
-      if (ctx.state !== 'running' || state) return;
+      if (!ctx || ctx.state !== 'running' || state) return;
+      if (over) { kill(); return; }
       state = 'on'; show(false);
       try {
         const b = await ctx.decodeAudioData(await data);
+        if (over || !ctx) { kill(); return; }               // 還沒解開就已經進遊戲了：這首不要再放，不然會跟遊戲的歌疊在一起
         const s = ctx.createBufferSource(); vol = ctx.createGain(); s.buffer = b; s.loop = true; s.loopStart = 0.50000; s.loopEnd = 58.68181;
-        vol.gain.setValueAtTime(0.0001, ctx.currentTime); vol.gain.linearRampToValueAtTime(0.55, ctx.currentTime + (over ? 0.2 : 1.5)); s.connect(vol).connect(ctx.destination); s.start(0, s.loopStart);
-        if (over) fade();
+        vol.gain.setValueAtTime(0.0001, ctx.currentTime); vol.gain.linearRampToValueAtTime(0.55, ctx.currentTime + 1.5); s.connect(vol).connect(ctx.destination); s.start(0, s.loopStart);
       } catch (e) { over = true; }
     };
-    const fade = () => { const t = ctx.currentTime, g = vol.gain; g.cancelScheduledValues(t); g.setValueAtTime(Math.max(0.3, g.value), t); g.setValueAtTime(Math.max(0.3, g.value), t + 1.3); g.linearRampToValueAtTime(0.0001, t + 3.1); setTimeout(() => { STAGE.more = []; ctx.close(); }, 3400); };
+    // 直接收掉，一點都不留
+    const kill = () => { over = true; show(false); const c = ctx; ctx = null; STAGE.more = []; if (vol) { try { vol.disconnect(); } catch (e) {} vol = null; } data = null; if (c && c.state !== 'closed') { const p = c.close(); if (p && p.catch) p.catch(() => {}); } };
+    const fade = () => { const t = ctx.currentTime, g = vol.gain, v = Math.max(0.3, g.value); g.cancelScheduledValues(t); g.setValueAtTime(v, t); g.setValueAtTime(v, t + 0.9); g.linearRampToValueAtTime(0.0001, t + 2.4); setTimeout(kill, 2500); };
     for (const k of ['touchend', 'pointerup', 'keydown']) addEventListener(k, play, { capture: true, passive: true });
     return { fetch: () => { if (!AC || !wanted() || data) return; data = fetch('open-song.mp3').then((r) => { if (!r.ok) throw 0; return r.arrayBuffer(); }); data.then(() => { if (!state && !over) show(true); }, () => { data = null; }); },
       // 點亮燈了：走進去的路上還聽得到，快到的時候慢慢收掉
-      end: () => { if (over) return; over = true; show(false); if (vol) fade(); }, get state() { return state; }, get wanted() { return wanted(); } };
+      end: () => { if (over) return; over = true; show(false); if (vol) fade(); else if (!state) kill(); }, kill, get over() { return over; }, get state() { return state; }, get wanted() { return wanted(); } };
   })();
 })();
 </script>
@@ -342,7 +345,7 @@ window.THIN = (gl) => {
   // 同一個瀏覽器只准一頁在玩：新開的那頁接手，舊的停住、不出聲、也不再存檔，兩頁才不會互相蓋掉進度
   S.id = Math.random().toString(36).slice(2) + Date.now().toString(36); S.away = false;
   const leave = () => {
-    if (S.away) return; S.away = true; S.playing = false; hear();
+    if (S.away) return; S.away = true; S.playing = false; hear(); if (window.SONGS) SONGS.drop();
     const a = document.getElementById('away'); if (a) { a.style.display = 'grid'; a.querySelector('button').onclick = () => location.reload(); }
     if (window.SITE && navigator.onLine !== false) setTimeout(() => location.replace('away.html'), 50);      // 換成一張很小的頁，把記憶體還給手機
   };
@@ -354,30 +357,41 @@ window.THIN = (gl) => {
   window.requestAnimationFrame = (f) => beat((t) => { if (!S.away) f(t); });
   // 看不到的頁不出聲，回來再接著放
   const hear = () => { for (const c of [S.ctx, ...(S.more || [])]) { if (!c || c.state === 'closed') continue; const p = document.hidden || S.away ? c.suspend() : c.resume(); if (p && p.catch) p.catch(() => {}); } };
-  document.addEventListener('visibilitychange', () => { if (document.hidden || S.mine()) hear(); });
-  addEventListener('pageshow', () => { if (S.mine()) hear(); });
+  // 切出去再回來：以前的歌全部收掉，只從現在這一區的那首重新開始，不會兩首疊在一起
+  let gone = false;
+  const back = () => { if (!S.mine()) return; hear(); if (!gone || document.hidden) return; gone = false; if (window.SONG && SONG.over) SONG.kill(); SONGS.fresh(); };
+  const out = () => { gone = true; hear(); };
+  document.addEventListener('visibilitychange', () => document.hidden ? out() : back());
+  addEventListener('pagehide', () => { gone = true; for (const c of [S.ctx, ...(S.more || [])]) if (c && c.state === 'running') { const p = c.suspend(); if (p && p.catch) p.catch(() => {}); } });
+  addEventListener('pageshow', back);
+  // iPhone 接完電話、鎖過螢幕，有時候要再摸一下才肯出聲
+  addEventListener('touchend', () => { if (S.ctx && S.ctx.state !== 'running' && !document.hidden) hear(); }, { capture: true, passive: true });
   // Android 裝到主畫面是全螢幕，可以真的鎖成橫的；iPhone 沒有這個功能
   try { if (/Android/.test(navigator.userAgent) && matchMedia('(display-mode:fullscreen)').matches) screen.orientation.lock('landscape').catch(() => {}); } catch (e) {}
   // 遊戲裡的歌：瀏覽器自己在背後解開，換地區不會卡。同一時間只有一首是主角，舊的淡掉就停
   window.SONGS = (() => {
-    const VOL = 0.282, store = new Map(); let cur = null, want = '', soon = 0.7;      // 0.282 是 -11 dB
+    const VOL = 0.282, store = new Map(); const live = new Set(); let cur = null, want = '', soon = 0.7;      // 0.282 是 -11 dB
     const open = async (b64, a, b) => {
       const bin = atob(b64), raw = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) raw[i] = bin.charCodeAt(i);
       const OC = window.OfflineAudioContext || window.webkitOfflineAudioContext; let buf = null;
       try { buf = await new OC(1, 1, phone ? 24000 : S.ctx.sampleRate).decodeAudioData(raw.buffer.slice(0)); } catch (e) { buf = await S.ctx.decodeAudioData(raw.buffer); }
       return { buf, a, b };
     };
-    const off = (p, secs) => { if (!p) return; const t = S.ctx.currentTime, g = p.gain.gain; g.cancelScheduledValues(t); g.setTargetAtTime(0, t, secs / 4); try { p.src.stop(t + secs + 0.05); } catch (e) {} p.src.onended = () => { p.src.disconnect(); p.gain.disconnect(); }; };
+    const cut = (p) => { if (!live.delete(p)) return; try { p.src.stop(); } catch (e) {} p.src.disconnect(); p.gain.disconnect(); };      // 真的拿掉
+    const off = (p, secs) => { if (!p) return; const t = S.ctx.currentTime, g = p.gain.gain; g.cancelScheduledValues(t); g.setTargetAtTime(0, t, secs / 4); try { p.src.stop(t + secs + 0.05); } catch (e) {} p.src.onended = () => cut(p); setTimeout(() => cut(p), secs * 1000 + 300); };
     const M = {
       has: (n) => { const v = store.get(n); if (!v) return false; store.delete(n); store.set(n, v); return true; },
       give: (n, b64, a, b) => { const p = open(b64, a, b); p.catch(() => store.delete(n)); store.set(n, p);
         for (const k of store.keys()) { if (store.size <= (phone ? 4 : 8)) break; if (k !== n && k !== want) store.delete(k); } },
       play: (n, secs) => { want = n; soon = secs; const p = store.get(n); if (!p) return;
         if (cur && cur.name === n) { const t = S.ctx.currentTime, g = cur.gain.gain; g.cancelScheduledValues(t); g.setTargetAtTime(VOL, t, 0.2); return; }
-        p.then((d) => { if (want !== n || (cur && cur.name === n) || S.away) return; off(cur, 0.6);
+        p.then((d) => { if (want !== n || (cur && cur.name === n) || S.away || document.hidden) return; for (const x of live) if (x !== cur) cut(x); off(cur, 0.6);
           const t = S.ctx.currentTime, src = S.ctx.createBufferSource(), gain = S.ctx.createGain(); src.buffer = d.buf; src.loop = true; src.loopStart = d.a; src.loopEnd = d.b;
-          gain.gain.setValueAtTime(0, t); gain.gain.setTargetAtTime(VOL, t + 0.1, soon / 3); src.connect(gain); gain.connect(S.bus); src.start(0, d.a); cur = { name: n, src, gain }; }, () => {}); },
+          gain.gain.setValueAtTime(0, t); gain.gain.setTargetAtTime(VOL, t + 0.1, soon / 3); src.connect(gain); gain.connect(S.bus); src.start(0, d.a); cur = { name: n, src, gain }; live.add(cur); }, () => {}); },
       stop: (secs) => { want = ''; off(cur, secs); cur = null; },
+      drop: () => { for (const x of live) cut(x); cur = null; },
+      fresh: () => { M.drop(); if (want) M.play(want, 0.7); },
+      get many() { return live.size; },
       duck: (secs) => { if (!cur) return; const t = S.ctx.currentTime, g = cur.gain.gain; g.cancelScheduledValues(t); g.setTargetAtTime(VOL / 4, t, 0.08); g.setTargetAtTime(VOL, t + Math.max(0.3, secs - 0.3), 0.35); },
       get now() { return [cur && cur.name, want, store.size]; }
     };
@@ -397,7 +411,7 @@ window.THIN = (gl) => {
 </script>
 <script>
 window.SITE = 1;
-const PARTS = [["w0249895f",1476974,4194304,38373727],["wb5a611b6",1385960,4194304,3047559606],["wacb090e9",1114611,4194304,2897252585],["w9d919fd5",1053248,4194304,2643566549],["w001929d7",1047644,4194304,1649111],["w7d712042",1030230,4194304,2104565826],["we4d63bd8",1218307,4194304,3839245272],["w836c74ba",1198993,2652287,2204923066],["p9b20d875",1308824,1339605,2602621045],["p2282f432",1725988,1789127,579007538],["p829151b8",1616211,1678687,2190561720],["pcf5d495a",3008461,3150413,3478997338],["pb48921a0",1262629,1371830,3028885920],["p76e26619",1395789,1426728,1994548761],["p3ee901e5",1463354,1480028,1055457765],["p8b0a0004",3383823,3382775,2332688388],["pdb226a32",1511390,1517788,3676465714],["pd0cb7ee7",1190130,1301613,3502997223],["p9e32d8d6",30473,68722,2654132438]], BUILD = "f8cd928d", VER = "12.1", config = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":18507316,"index.wasm":32012415},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
+const PARTS = [["w0249895f",1476974,4194304,38373727],["wb5a611b6",1385960,4194304,3047559606],["wacb090e9",1114611,4194304,2897252585],["w9d919fd5",1053248,4194304,2643566549],["w001929d7",1047644,4194304,1649111],["w7d712042",1030230,4194304,2104565826],["we4d63bd8",1218307,4194304,3839245272],["w836c74ba",1198993,2652287,2204923066],["p2e7cecac",1308820,1339605,779938988],["p2282f432",1725988,1789127,579007538],["p829151b8",1616211,1678687,2190561720],["pcf5d495a",3008461,3150413,3478997338],["p581787b1",1263201,1372390,1477937073],["p76e26619",1395789,1426728,1994548761],["p3ee901e5",1463354,1480028,1055457765],["p8b0a0004",3383823,3382775,2332688388],["pd41be83d",1511563,1517980,3558598717],["pb33ceb72",1190749,1302301,3007114098],["p55c827e1",30484,68722,1439180769]], BUILD = "ee98d306", VER = "12.1.1", config = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":18508756,"index.wasm":32012415},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
 // 舊的 iPhone 沒有 DecompressionStream，自己解壓縮（gzip 裡的 deflate）
 function inflate(z, size) {
   const out = new Uint8Array(size); let at = 10, o = 0, hold = 0, bits = 0;
