@@ -1,10 +1,11 @@
 // 《栗栗與熄燈森林》的中轉站：兩支手機都連過來，這裡把一邊說的話原封不動傳給另一邊。
-// 不看內容、不存任何東西，也沒有帳號。一個房間最多兩個人，沒人用就自己關掉。
+// 房間不看內容、也不存。一個房間最多兩個人，沒人用就自己關掉。好友的部分在 friends.js，那邊寫了存哪些。
 //
 // /new        開房間，會收到文字 room:12345678
 // /join/房號  加入
 // 文字是中轉站說的話（room、in、out、bye），位元組是遊戲的資料，直接轉給對方。
 import { DurableObject } from 'cloudflare:workers';
+export { Book } from './friends.js';
 
 const WAIT = 10 * 60 * 1000;        // 開了房間沒人來，等多久就關
 const LIFE = 3 * 60 * 60 * 1000;    // 一個房間最久開多久
@@ -34,11 +35,34 @@ const code = () => {                // 八個數字，用密碼等級的亂數�
   return String(10000000 + (n[0] % 90000000));
 };
 
+// 好友：一句 JSON 進、一句 JSON 出。用純文字送，瀏覽器才不會每次多問一趟
+async function friends(request, env) {
+  const head = { 'Access-Control-Allow-Origin': '*', 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' };
+  const no = (err) => new Response(JSON.stringify({ err }), { headers: head });
+  if (request.method === 'OPTIONS') return new Response(null, { headers: { ...head, 'Access-Control-Allow-Methods': 'POST', 'Access-Control-Allow-Headers': 'content-type', 'Access-Control-Max-Age': '86400' } });
+  if (request.method !== 'POST') return no('bad');
+  const body = await request.text();
+  if (body.length > 600) return no('bad');
+  try {      // IP 只拿來數次數，留在記憶體，不存
+    const r = await env.BOOK.get(env.BOOK.idFromName('book')).fetch(new Request('https://book/', { method: 'POST', body, headers: { 'x-from': request.headers.get('CF-Connecting-IP') || '' } }));
+    return new Response(r.body, { headers: head });
+  } catch (e) { return no('busy'); }      // 今天的免費額度用完也會到這裡
+}
+
+// 首頁順便說好友簿有沒有開好，更新完打開來看就知道
+async function book(env) {
+  try {
+    const r = await env.BOOK.get(env.BOOK.idFromName('book')).fetch(new Request('https://book/', { method: 'POST', body: '{}' }));
+    return r.ok ? '好友簿也開好了。' : '好友簿還沒好。';
+  } catch (e) { return '好友簿現在沒有回應，晚點再看。'; }
+}
+
 export default {
   async fetch(request, env) {
     const path = new URL(request.url).pathname;
+    if (path === '/friends') return friends(request, env);
     if (request.headers.get('Upgrade') !== 'websocket') {
-      return new Response(path === '/' ? '栗栗的中轉站開著，沒有問題。' : '這裡沒有東西。', { status: path === '/' ? 200 : 404, headers: { 'Content-Type': 'text/plain; charset=utf-8' } });
+      return new Response(path === '/' ? '栗栗的中轉站開著，沒有問題。' + await book(env) : '這裡沒有東西。', { status: path === '/' ? 200 : 404, headers: { 'Content-Type': 'text/plain; charset=utf-8' } });
     }
     try {
       if (path === '/new') {
