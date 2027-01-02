@@ -5,13 +5,14 @@
 // /join/房號  加入
 // 文字是中轉站說的話（room、in、out、bye），位元組是遊戲的資料，直接轉給對方。
 import { DurableObject } from 'cloudflare:workers';
+import * as Crew from './crew.js';
 export { Book } from './friends.js';
 
 const WAIT = 10 * 60 * 1000;        // 開了房間沒人來，等多久就關
 const LIFE = 3 * 60 * 60 * 1000;    // 一個房間最久開多久
 const BIG = 16 * 1024;              // 一句話最大多大
 const FAST = 90;                    // 一秒最多幾句
-const BYE = { none: 4004, full: 4009, over: 4001, late: 4008, big: 4013, fast: 4029, busy: 4290, bad: 4000 };
+const BYE = { none: 4004, full: 4009, over: 4001, late: 4008, big: 4013, fast: 4029, busy: 4290, bad: 4000, play: 4010 };
 
 // 先說原因再關門。只靠關門的代號，有的手機要等很久才收得到
 function end(ws, why) {
@@ -29,10 +30,10 @@ function refuse(why) {
   return new Response(null, { status: 101, webSocket: client });
 }
 
-const code = () => {                // 八個數字，用密碼等級的亂數，猜不到
-  const n = new Uint32Array(1);
-  do crypto.getRandomValues(n); while (n[0] >= 4200000000);
-  return String(10000000 + (n[0] % 90000000));
+const code = (many = false) => {    // 八個數字，用密碼等級的亂數，猜不到。多人房 9 開頭，兩個人的 1 到 8 開頭
+  const n = new Uint32Array(1), all = many ? 10000000 : 80000000, top = Math.floor(4294967296 / all) * all;
+  do crypto.getRandomValues(n); while (n[0] >= top);
+  return String((many ? 90000000 : 10000000) + (n[0] % all));
 };
 
 // 好友：一句 JSON 進、一句 JSON 出。用純文字送，瀏覽器才不會每次多問一趟
@@ -73,6 +74,16 @@ export default {
         }
         return refuse('busy');
       }
+      if (path === '/crew') {
+        for (let i = 0; i < 4; i++) {
+          const id = code(true);
+          const r = await env.ROOM.get(env.ROOM.idFromName('c' + id)).fetch(new Request('https://room/crew/host/' + id, request));
+          if (r.status === 101) return r;
+        }
+        return refuse('busy');
+      }
+      const c = path.match(/^\/crew\/(\d{8})$/);
+      if (c) return await env.ROOM.get(env.ROOM.idFromName('c' + c[1])).fetch(new Request('https://room/crew/guest', request));
       const m = path.match(/^\/join\/(\d{8})$/);
       if (!m) return refuse('bad');
       return await env.ROOM.get(env.ROOM.idFromName(m[1])).fetch(new Request('https://room/guest', request));
@@ -94,6 +105,12 @@ export class Room extends DurableObject {
 
   async fetch(request) {
     const path = new URL(request.url).pathname;
+    if (path.startsWith('/crew/')) {
+      const id = path.startsWith('/crew/host/') ? path.slice(11) : '';
+      if (id && this.ctx.getWebSockets().length) return new Response(null, { status: 409 });
+      if (id) await this.ctx.storage.setAlarm(Date.now() + LIFE);
+      return Crew.enter(this, id, refuse);
+    }
     if (path.startsWith('/host/')) {
       if (this.who('host')) return new Response(null, { status: 409 });
       const [client, server] = Object.values(new WebSocketPair());
@@ -117,17 +134,24 @@ export class Room extends DurableObject {
   webSocketMessage(ws, data) {
     const mine = this.ctx.getTags(ws)[0];
     if (typeof data === 'string') {
+      if (mine[0] === 'c') return this.count(ws, 1) && Crew.words(this, ws, data.slice(0, 20), (w) => this.shut(w, 'over'));
       if (data === 'kick' && mine === 'host') this.drop('guest', 'over');
       return;
     }
-    if (data.byteLength > BIG) return this.shut(ws, 'big');
-    const now = Date.now(), p = this.pace.get(ws) || { t: now, n: 0 };
-    if (now - p.t >= 1000) { p.t = now; p.n = 0; }
-    p.n++;
-    this.pace.set(ws, p);
-    if (p.n > FAST) return this.shut(ws, 'fast');
+    if (!this.count(ws, data.byteLength)) return;
+    if (mine[0] === 'c') return Crew.pass(this, ws, data);
     const other = this.who(mine === 'host' ? 'guest' : 'host');
     if (other) other.send(data);
+  }
+
+  count(ws, size) {
+    if (size > BIG) return this.shut(ws, 'big') && false;
+    const now = Date.now(), p = this.pace.get(ws) || { t: now, n: 0 };
+    if (now - p.t >= 1000) { p.t = now; p.n = 0; }
+    p.n++; p.at = now;
+    this.pace.set(ws, p);
+    if (p.n > FAST) return this.shut(ws, 'fast') && false;
+    return true;
   }
 
   async webSocketClose(ws) {
@@ -140,6 +164,12 @@ export class Room extends DurableObject {
 
   async left(ws) {
     this.pace.delete(ws);
+    if (this.ctx.getTags(ws)[0][0] === 'c') {
+      if (ws.deserializeAttachment()?.gone) return;      // 關門會來兩次，只說一次
+      ws.serializeAttachment({ gone: true });
+      if (!Crew.left(this, Crew.seat(this, ws))) await this.ctx.storage.deleteAlarm();
+      return;
+    }
     if (this.ctx.getTags(ws)[0] === 'host') {   // 房主走了，房間就沒了
       this.drop('guest', 'over');
       await this.ctx.storage.deleteAlarm();
@@ -164,5 +194,6 @@ export class Room extends DurableObject {
   async alarm() {                               // 太久沒人來，或開太久了
     this.drop('guest', 'late');
     this.drop('host', 'late');
+    for (const w of this.ctx.getWebSockets()) end(w, 'late');
   }
 }
