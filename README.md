@@ -16,6 +16,8 @@
 | Android | 到[最新版本](https://github.com/henry7729/lili/releases/latest)下載 `lanternforest.apk`，安裝 |
 | Windows | 到[最新版本](https://github.com/henry7729/lili/releases/latest)下載 `lili-windows.zip`，解壓縮後打開 exe |
 
+安裝時跳出提醒是正常的，因為遊戲沒有上架商店：Android 會問要不要允許安裝這個來源的 App，Windows 可能會跳出「已保護您的電腦」。請只從上面的連結下載。
+
 更新的時候直接蓋過去，不要先刪舊的，不然存檔會不見。
 
 每一版改了什麼，看[更新紀錄](CHANGELOG.md)。
@@ -30,9 +32,9 @@
 
 ![夜祭城](docs/festival.jpg)
 
-![戰鬥](docs/fight.jpg)
+![打章魚王，站在紅圈裡就會痛](docs/fight.jpg)
 
-![4 個人一起打無限模式](docs/four-players.jpg)
+![4 個人的房間，選要玩哪一種](docs/four-players.jpg)
 
 ## 操作
 
@@ -56,8 +58,9 @@
 
 ## 跟朋友連線
 
-1. 一個人按「對戰 → 連線」開房間，把房號傳給朋友。
+1. 一個人按「對戰 → 連線」，選「開多人房，最多 4 個人」，把房號傳給朋友。好友頁的「開 4 人房」也可以。
 2. 朋友按「對戰 → 連線」，選不同地方的「加入」，輸入房號。
+3. 兩個人以上就能開始，由房主選大亂鬥、2 對 2 或無限模式。
 
 連線用的是免費的中轉站，一天有用量上限。用完時只有連線和好友不能玩，隔天早上 8 點（台灣時間）恢復。
 
